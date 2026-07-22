@@ -3,7 +3,7 @@ import { UsersService } from './users.service'
 import { ConfigService } from '@nestjs/config'
 import { MailService } from '../mail/mail.service'
 import { PrismaService } from '../prisma/prisma.service'
-import { TokenTypes } from '@prisma/client'
+import { TokenTypes, User } from '@prisma/client'
 import { USERS_ERRORS } from './constants/users-errors'
 import {
 	BadRequestException,
@@ -444,7 +444,7 @@ describe('Users service', () => {
 		jest.spyOn(prismaService.user, 'update').mockResolvedValue({
 			...mockUser,
 			...data
-		} as any)
+		} as unknown as User)
 
 		const res = await service.updateUser(mockUser.id, data)
 
