@@ -31,7 +31,7 @@ const mockToken: {
 	type: TokenTypes.RESET_PASSWORD,
 	createdAt: new Date('2026-04-10T18:44:57.747Z'),
 	updatedAt: new Date('2026-04-10T18:44:57.747Z'),
-	expiresAt: new Date('2026-05-10T18:44:57.747Z')
+	expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000) // not expired: mirrors prisma's 24h default
 }
 
 const dto = {
