@@ -20,7 +20,11 @@ export default typescriptEslint.config(
 		},
 		rules: {
 			'no-console': 'warn',
-			'prettier/prettier': 'off'
+			'prettier/prettier': 'off',
+			'@typescript-eslint/no-unused-vars': [
+				'error',
+				{ ignoreRestSiblings: true }
+			]
 		}
 	},
 	{
