@@ -1,0 +1,116 @@
+zmey@zmey:~/projects/donation-server$ yarn lint
+yarn run v1.22.22
+$ eslint "{src,apps,libs,test}/**/*.ts" --fix
+
+/home/zmey/projects/donation-server/src/auth/auth.service.spec.ts
+  17:10  error  'verify' is defined but never used                  @typescript-eslint/no-unused-vars
+  37:6   error  'configService' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  38:6   error  'mailService' is assigned a value but never used    @typescript-eslint/no-unused-vars
+
+/home/zmey/projects/donation-server/src/auth/auth.service.ts
+  112:11  error  'password' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+/home/zmey/projects/donation-server/src/auth/guards/auth.guard.spec.ts
+  15:8   error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  19:8   error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  24:34  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  29:8   error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/zmey/projects/donation-server/src/auth/guards/auth.guard.ts
+  33:12  error  'error' is defined but never used  @typescript-eslint/no-unused-vars
+
+/home/zmey/projects/donation-server/src/main.ts
+   8:19  error    A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  49:15  warning  Unexpected console statement             no-console
+
+/home/zmey/projects/donation-server/src/users/dto/update-user.dto.ts
+  3:2  error  'IsEmail' is defined but never used     @typescript-eslint/no-unused-vars
+  4:2  error  'IsNotEmpty' is defined but never used  @typescript-eslint/no-unused-vars
+
+/home/zmey/projects/donation-server/src/users/users.service.spec.ts
+  447:8  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+/home/zmey/projects/donation-server/src/utils/dto/error-response.dto.ts
+  1:10  error  'ApiProperty' is defined but never used  @typescript-eslint/no-unused-vars
+
+✖ 15 problems (14 errors, 1 warning)
+
+error Command failed with exit code 1.
+info Visit https://yarnpkg.com/en/docs/cli/run for documentation about this command.
+zmey@zmey:~/projects/donation-server$ yarn test
+yarn run v1.22.22
+$ jest
+(node:99500) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ PASS  src/auth/guards/auth.guard.spec.ts
+(node:99486) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ FAIL  src/auth/auth.service.spec.ts
+  ● Auth service › should confirmed register
+
+    BadRequestException: Токен просрочен
+
+      76 |                      const now = new Date()
+      77 |                      if (now > pendingUser.expiresAt) {
+    > 78 |                              throw new BadRequestException(AUTH_ERRORS.TOKEN_EXPIRED)
+         |                                    ^
+      79 |                      }
+      80 |
+      81 |                      const user = await this.usersService.create(
+
+      at auth/auth.service.ts:78:11
+      at AuthService.confirmedRegister (auth/auth.service.ts:67:16)
+      at Object.<anonymous> (auth/auth.service.spec.ts:130:18)
+
+(node:99487) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ FAIL  src/users/users.service.spec.ts
+  ● Users service › should reset password
+
+    BadRequestException: Токен просрочен
+
+      135 |             const now = new Date()
+      136 |             if (now > token.expiresAt) {
+    > 137 |                     throw new BadRequestException(USERS_ERRORS.TOKEN_EXPIRED)
+          |                           ^
+      138 |             }
+      139 |
+      140 |             const newPassword = await hash(password)
+
+      at UsersService.resetPassword (users/users.service.ts:137:10)
+      at Object.<anonymous> (users/users.service.spec.ts:227:18)
+
+(node:99489) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ PASS  src/auth/auth.controller.spec.ts
+(node:99495) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ PASS  src/users/users.controller.spec.ts
+
+Test Suites: 2 failed, 3 passed, 5 total
+Tests:       2 failed, 52 passed, 54 total
+Snapshots:   0 total
+Time:        1.744 s, estimated 2 s
+Ran all test suites.
+error Command failed with exit code 1.
+info Visit https://yarnpkg.com/en/docs/cli/run for documentation about this command.
+zmey@zmey:~/projects/donation-server$ yarn test:e2e
+yarn run v1.22.22
+$ jest --config ./src/test/jest-e2e.json
+(node:99633) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ PASS  src/test/users-auth.e2e-spec.ts
+  Users and auth (e2e)
+    ✓ Register (Post) (206 ms)
+    ✓ Get profile (GET) (11 ms)
+    ✓ Reset password (Post) (1510 ms)
+    ✓ Change password (Post) (123 ms)
+    ✓ Logout (Post) (4 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       5 passed, 5 total
+Snapshots:   0 total
+Time:        3.018 s, estimated 4 s
+Ran all test suites.
+Done in 3.54s.
+zmey@zmey:~/projects/donation-server$ 
