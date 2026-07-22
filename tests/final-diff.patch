@@ -1,0 +1,245 @@
+commit f6cd578b42ccb28a66ca94ad004fdc03032021fb
+Author: Kurbre <catiklou@gmail.com>
+Date:   Wed Jul 22 12:51:05 2026 +0000
+
+    test: completed
+
+diff --git a/eslint.config.mjs b/eslint.config.mjs
+index 20c18f8..c3f28d4 100644
+--- a/eslint.config.mjs
++++ b/eslint.config.mjs
+@@ -20,7 +20,11 @@ export default typescriptEslint.config(
+ 		},
+ 		rules: {
+ 			'no-console': 'warn',
+-			'prettier/prettier': 'off'
++			'prettier/prettier': 'off',
++			'@typescript-eslint/no-unused-vars': [
++				'error',
++				{ ignoreRestSiblings: true }
++			]
+ 		}
+ 	},
+ 	{
+diff --git a/src/auth/auth.service.spec.ts b/src/auth/auth.service.spec.ts
+index 31389da..7f82ba0 100644
+--- a/src/auth/auth.service.spec.ts
++++ b/src/auth/auth.service.spec.ts
+@@ -14,7 +14,6 @@ jest.mock('argon2', () => ({
+ 	verify: jest.fn()
+ }))
+ import * as argon2 from 'argon2'
+-import { verify } from 'crypto'
+ import { Request } from 'express'
+ 
+ const pendingUser = {
+@@ -26,7 +25,7 @@ const pendingUser = {
+ 	password: '123',
+ 	createdAt: new Date('2026-04-10T18:44:57.747Z'),
+ 	updatedAt: new Date('2026-04-10T18:44:57.747Z'),
+-	expiresAt: new Date('2026-05-10T18:44:57.747Z')
++	expiresAt: new Date(Date.now() + 1000 * 60 * 60 * 24 * 30)
+ }
+ 
+ describe('Auth service', () => {
+@@ -34,8 +33,6 @@ describe('Auth service', () => {
+ 	let usersService: UsersService
+ 	let prismaService: PrismaService
+ 	let jwtService: JwtService
+-	let configService: ConfigService
+-	let mailService: MailService
+ 	let mockTx: {
+ 		pendingUser: {
+ 			findUnique: jest.Mock
+@@ -93,8 +90,6 @@ describe('Auth service', () => {
+ 		usersService = module.get<UsersService>(UsersService)
+ 		prismaService = module.get<PrismaService>(PrismaService)
+ 		jwtService = module.get<JwtService>(JwtService)
+-		configService = module.get<ConfigService>(ConfigService)
+-		mailService = module.get<MailService>(MailService)
+ 		mockTx = {
+ 			pendingUser: {
+ 				findUnique: jest.fn(),
+diff --git a/src/auth/guards/auth.guard.spec.ts b/src/auth/guards/auth.guard.spec.ts
+index 8c8e05a..d2bd677 100644
+--- a/src/auth/guards/auth.guard.spec.ts
++++ b/src/auth/guards/auth.guard.spec.ts
+@@ -1,4 +1,4 @@
+-import { UnauthorizedException } from '@nestjs/common'
++import { ExecutionContext, UnauthorizedException } from '@nestjs/common'
+ import { JwtService } from '@nestjs/jwt'
+ import { UsersService } from 'src/users/users.service'
+ import { mockUser } from '../../utils/mocks/user.mock'
+@@ -12,21 +12,21 @@ describe('Auth guard', () => {
+ 	beforeEach(() => {
+ 		jwtService = {
+ 			verifyAsync: jest.fn()
+-		} as any
++		} as unknown as JwtService
+ 
+ 		usersService = {
+ 			findByIdNoValidation: jest.fn()
+-		} as any
++		} as unknown as UsersService
+ 
+ 		guard = new AuthGuard(jwtService, usersService)
+ 	})
+ 
+-	function createMockContext(req: any) {
++	function createMockContext(req: unknown) {
+ 		return {
+ 			switchToHttp: () => ({
+ 				getRequest: () => req
+ 			})
+-		} as any
++		} as unknown as ExecutionContext
+ 	}
+ 
+ 	it('should throw 401 if no token', async () => {
+diff --git a/src/auth/guards/auth.guard.ts b/src/auth/guards/auth.guard.ts
+index 16c0548..28f414e 100644
+--- a/src/auth/guards/auth.guard.ts
++++ b/src/auth/guards/auth.guard.ts
+@@ -30,7 +30,7 @@ export class AuthGuard implements CanActivate {
+ 			req.user = user
+ 
+ 			return true
+-		} catch (error) {
++		} catch {
+ 			throw new UnauthorizedException('Вы не авторизованы')
+ 		}
+ 	}
+diff --git a/src/main.ts b/src/main.ts
+index fc9c937..7b6ef75 100644
+--- a/src/main.ts
++++ b/src/main.ts
+@@ -2,11 +2,10 @@ import { ValidationPipe } from '@nestjs/common'
+ import { ConfigService } from '@nestjs/config'
+ import { NestFactory } from '@nestjs/core'
+ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
++import pgSession from 'connect-pg-simple'
+ import session from 'express-session'
+ import { AppModule } from './app.module'
+ 
+-const pgSession = require('connect-pg-simple')
+-
+ async function bootstrap() {
+ 	const app = await NestFactory.create(AppModule)
+ 	// Для render.com
+@@ -46,6 +45,7 @@ async function bootstrap() {
+ 			store: new pgStore({
+ 				conString: config.getOrThrow<string>('DATABASE_URL'),
+ 				tableName: 'sessions',
++				// eslint-disable-next-line no-console
+ 				errorLog: console.error
+ 			})
+ 		})
+diff --git a/src/users/dto/update-user.dto.ts b/src/users/dto/update-user.dto.ts
+index 1f4cf62..855f035 100644
+--- a/src/users/dto/update-user.dto.ts
++++ b/src/users/dto/update-user.dto.ts
+@@ -1,7 +1,5 @@
+ import { ApiProperty } from '@nestjs/swagger'
+ import {
+-	IsEmail,
+-	IsNotEmpty,
+ 	IsOptional,
+ 	IsString,
+ 	IsUrl,
+diff --git a/src/users/users.service.spec.ts b/src/users/users.service.spec.ts
+index 7ffa6ef..fe8382e 100644
+--- a/src/users/users.service.spec.ts
++++ b/src/users/users.service.spec.ts
+@@ -3,7 +3,7 @@ import { UsersService } from './users.service'
+ import { ConfigService } from '@nestjs/config'
+ import { MailService } from '../mail/mail.service'
+ import { PrismaService } from '../prisma/prisma.service'
+-import { TokenTypes } from '@prisma/client'
++import { TokenTypes, User } from '@prisma/client'
+ import { USERS_ERRORS } from './constants/users-errors'
+ import {
+ 	BadRequestException,
+@@ -31,7 +31,7 @@ const mockToken: {
+ 	type: TokenTypes.RESET_PASSWORD,
+ 	createdAt: new Date('2026-04-10T18:44:57.747Z'),
+ 	updatedAt: new Date('2026-04-10T18:44:57.747Z'),
+-	expiresAt: new Date('2026-05-10T18:44:57.747Z')
++	expiresAt: new Date(Date.now() + 1000 * 60 * 60 * 24 * 30)
+ }
+ 
+ const dto = {
+@@ -444,7 +444,7 @@ describe('Users service', () => {
+ 		jest.spyOn(prismaService.user, 'update').mockResolvedValue({
+ 			...mockUser,
+ 			...data
+-		} as any)
++		} as unknown as User)
+ 
+ 		const res = await service.updateUser(mockUser.id, data)
+ 
+diff --git a/src/utils/dto/error-response.dto.ts b/src/utils/dto/error-response.dto.ts
+index 1edacc8..d01d868 100644
+--- a/src/utils/dto/error-response.dto.ts
++++ b/src/utils/dto/error-response.dto.ts
+@@ -1,5 +1,3 @@
+-import { ApiProperty } from '@nestjs/swagger'
+-
+ export class ErrorResponseDto {
+ 	message: string
+ 	error: string
+diff --git a/tests/final-log.txt b/tests/final-log.txt
+new file mode 100644
+index 0000000..55a05fc
+--- /dev/null
++++ b/tests/final-log.txt
+@@ -0,0 +1,49 @@
++zmey@zmey:~/projects/donation-server$ yarn lint
++yarn run v1.22.22
++$ eslint "{src,apps,libs,test}/**/*.ts" --fix
++Done in 2.57s.
++zmey@zmey:~/projects/donation-server$ yarn test
++yarn run v1.22.22
++$ jest
++(node:12859) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
++(Use `node --trace-warnings ...` to show where the warning was created)
++ PASS  src/auth/guards/auth.guard.spec.ts
++(node:12853) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
++(Use `node --trace-warnings ...` to show where the warning was created)
++ PASS  src/auth/auth.service.spec.ts
++(node:12848) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
++(Use `node --trace-warnings ...` to show where the warning was created)
++ PASS  src/users/users.service.spec.ts
++(node:12845) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
++(Use `node --trace-warnings ...` to show where the warning was created)
++ PASS  src/users/users.controller.spec.ts
++(node:12846) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
++(Use `node --trace-warnings ...` to show where the warning was created)
++ PASS  src/auth/auth.controller.spec.ts
++
++Test Suites: 5 passed, 5 total
++Tests:       54 passed, 54 total
++Snapshots:   0 total
++Time:        1.698 s, estimated 2 s
++Ran all test suites.
++Done in 2.08s.
++zmey@zmey:~/projects/donation-server$ yarn test:e2e
++yarn run v1.22.22
++$ jest --config ./src/test/jest-e2e.json
++(node:12949) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
++(Use `node --trace-warnings ...` to show where the warning was created)
++ PASS  src/test/users-auth.e2e-spec.ts
++  Users and auth (e2e)
++    ✓ Register (Post) (135 ms)
++    ✓ Get profile (GET) (10 ms)
++    ✓ Reset password (Post) (1508 ms)
++    ✓ Change password (Post) (121 ms)
++    ✓ Logout (Post) (4 ms)
++
++Test Suites: 1 passed, 1 total
++Tests:       5 passed, 5 total
++Snapshots:   0 total
++Time:        2.902 s, estimated 3 s
++Ran all test suites.
++Done in 3.48s.
++zmey@zmey:~/projects/donation-server$ 
+\ No newline at end of file
