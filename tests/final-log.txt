@@ -1,0 +1,49 @@
+zmey@zmey:~/projects/donation-server$ yarn lint
+yarn run v1.22.22
+$ eslint "{src,apps,libs,test}/**/*.ts" --fix
+Done in 2.57s.
+zmey@zmey:~/projects/donation-server$ yarn test
+yarn run v1.22.22
+$ jest
+(node:12859) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ PASS  src/auth/guards/auth.guard.spec.ts
+(node:12853) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ PASS  src/auth/auth.service.spec.ts
+(node:12848) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ PASS  src/users/users.service.spec.ts
+(node:12845) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ PASS  src/users/users.controller.spec.ts
+(node:12846) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ PASS  src/auth/auth.controller.spec.ts
+
+Test Suites: 5 passed, 5 total
+Tests:       54 passed, 54 total
+Snapshots:   0 total
+Time:        1.698 s, estimated 2 s
+Ran all test suites.
+Done in 2.08s.
+zmey@zmey:~/projects/donation-server$ yarn test:e2e
+yarn run v1.22.22
+$ jest --config ./src/test/jest-e2e.json
+(node:12949) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ PASS  src/test/users-auth.e2e-spec.ts
+  Users and auth (e2e)
+    ✓ Register (Post) (135 ms)
+    ✓ Get profile (GET) (10 ms)
+    ✓ Reset password (Post) (1508 ms)
+    ✓ Change password (Post) (121 ms)
+    ✓ Logout (Post) (4 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       5 passed, 5 total
+Snapshots:   0 total
+Time:        2.902 s, estimated 3 s
+Ran all test suites.
+Done in 3.48s.
+zmey@zmey:~/projects/donation-server$ 

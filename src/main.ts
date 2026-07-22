@@ -2,10 +2,9 @@ import { ValidationPipe } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 import { NestFactory } from '@nestjs/core'
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
+import pgSession from 'connect-pg-simple'
 import session from 'express-session'
 import { AppModule } from './app.module'
-
-const pgSession = require('connect-pg-simple')
 
 async function bootstrap() {
 	const app = await NestFactory.create(AppModule)
@@ -46,6 +45,7 @@ async function bootstrap() {
 			store: new pgStore({
 				conString: config.getOrThrow<string>('DATABASE_URL'),
 				tableName: 'sessions',
+				// eslint-disable-next-line no-console
 				errorLog: console.error
 			})
 		})
