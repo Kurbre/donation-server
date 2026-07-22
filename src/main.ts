@@ -3,9 +3,8 @@ import { ConfigService } from '@nestjs/config'
 import { NestFactory } from '@nestjs/core'
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
 import session from 'express-session'
+import pgSession from 'connect-pg-simple'
 import { AppModule } from './app.module'
-
-const pgSession = require('connect-pg-simple')
 
 async function bootstrap() {
 	const app = await NestFactory.create(AppModule)
