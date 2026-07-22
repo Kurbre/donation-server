@@ -1,0 +1,195 @@
+diff --git a/eslint.config.mjs b/eslint.config.mjs
+index 20c18f8..34cdd02 100644
+--- a/eslint.config.mjs
++++ b/eslint.config.mjs
+@@ -20,7 +20,8 @@ export default typescriptEslint.config(
+ 		},
+ 		rules: {
+ 			'no-console': 'warn',
+-			'prettier/prettier': 'off'
++			'prettier/prettier': 'off',
++			'@typescript-eslint/no-unused-vars': ['error', { ignoreRestSiblings: true }]
+ 		}
+ 	},
+ 	{
+diff --git a/src/auth/auth.service.spec.ts b/src/auth/auth.service.spec.ts
+index 31389da..24f24ac 100644
+--- a/src/auth/auth.service.spec.ts
++++ b/src/auth/auth.service.spec.ts
+@@ -14,7 +14,6 @@ jest.mock('argon2', () => ({
+ 	verify: jest.fn()
+ }))
+ import * as argon2 from 'argon2'
+-import { verify } from 'crypto'
+ import { Request } from 'express'
+ 
+ const pendingUser = {
+@@ -24,9 +23,9 @@ const pendingUser = {
+ 	surname: 'surname',
+ 	email: 'example@gmail.com',
+ 	password: '123',
+-	createdAt: new Date('2026-04-10T18:44:57.747Z'),
+-	updatedAt: new Date('2026-04-10T18:44:57.747Z'),
+-	expiresAt: new Date('2026-05-10T18:44:57.747Z')
++	createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24),
++	updatedAt: new Date(Date.now() - 1000 * 60 * 60 * 24),
++	expiresAt: new Date(Date.now() + 1000 * 60 * 60 * 24)
+ }
+ 
+ describe('Auth service', () => {
+@@ -34,8 +33,6 @@ describe('Auth service', () => {
+ 	let usersService: UsersService
+ 	let prismaService: PrismaService
+ 	let jwtService: JwtService
+-	let configService: ConfigService
+-	let mailService: MailService
+ 	let mockTx: {
+ 		pendingUser: {
+ 			findUnique: jest.Mock
+@@ -93,8 +90,6 @@ describe('Auth service', () => {
+ 		usersService = module.get<UsersService>(UsersService)
+ 		prismaService = module.get<PrismaService>(PrismaService)
+ 		jwtService = module.get<JwtService>(JwtService)
+-		configService = module.get<ConfigService>(ConfigService)
+-		mailService = module.get<MailService>(MailService)
+ 		mockTx = {
+ 			pendingUser: {
+ 				findUnique: jest.fn(),
+diff --git a/src/auth/guards/auth.guard.spec.ts b/src/auth/guards/auth.guard.spec.ts
+index 8c8e05a..b854bed 100644
+--- a/src/auth/guards/auth.guard.spec.ts
++++ b/src/auth/guards/auth.guard.spec.ts
+@@ -1,4 +1,4 @@
+-import { UnauthorizedException } from '@nestjs/common'
++import { ExecutionContext, UnauthorizedException } from '@nestjs/common'
+ import { JwtService } from '@nestjs/jwt'
+ import { UsersService } from 'src/users/users.service'
+ import { mockUser } from '../../utils/mocks/user.mock'
+@@ -12,21 +12,21 @@ describe('Auth guard', () => {
+ 	beforeEach(() => {
+ 		jwtService = {
+ 			verifyAsync: jest.fn()
+-		} as any
++		} as unknown as JwtService
+ 
+ 		usersService = {
+ 			findByIdNoValidation: jest.fn()
+-		} as any
++		} as unknown as UsersService
+ 
+ 		guard = new AuthGuard(jwtService, usersService)
+ 	})
+ 
+-	function createMockContext(req: any) {
++	function createMockContext(req: { session: { token?: string } }) {
+ 		return {
+ 			switchToHttp: () => ({
+ 				getRequest: () => req
+ 			})
+-		} as any
++		} as unknown as ExecutionContext
+ 	}
+ 
+ 	it('should throw 401 if no token', async () => {
+diff --git a/src/auth/guards/auth.guard.ts b/src/auth/guards/auth.guard.ts
+index 16c0548..28f414e 100644
+--- a/src/auth/guards/auth.guard.ts
++++ b/src/auth/guards/auth.guard.ts
+@@ -30,7 +30,7 @@ export class AuthGuard implements CanActivate {
+ 			req.user = user
+ 
+ 			return true
+-		} catch (error) {
++		} catch {
+ 			throw new UnauthorizedException('Вы не авторизованы')
+ 		}
+ 	}
+diff --git a/src/main.ts b/src/main.ts
+index fc9c937..18b067b 100644
+--- a/src/main.ts
++++ b/src/main.ts
+@@ -3,10 +3,9 @@ import { ConfigService } from '@nestjs/config'
+ import { NestFactory } from '@nestjs/core'
+ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
+ import session from 'express-session'
++import pgSession from 'connect-pg-simple'
+ import { AppModule } from './app.module'
+ 
+-const pgSession = require('connect-pg-simple')
+-
+ async function bootstrap() {
+ 	const app = await NestFactory.create(AppModule)
+ 	// Для render.com
+diff --git a/src/users/dto/update-user.dto.ts b/src/users/dto/update-user.dto.ts
+index 1f4cf62..855f035 100644
+--- a/src/users/dto/update-user.dto.ts
++++ b/src/users/dto/update-user.dto.ts
+@@ -1,7 +1,5 @@
+ import { ApiProperty } from '@nestjs/swagger'
+ import {
+-	IsEmail,
+-	IsNotEmpty,
+ 	IsOptional,
+ 	IsString,
+ 	IsUrl,
+diff --git a/src/users/users.service.spec.ts b/src/users/users.service.spec.ts
+index 7ffa6ef..191aef1 100644
+--- a/src/users/users.service.spec.ts
++++ b/src/users/users.service.spec.ts
+@@ -3,7 +3,7 @@ import { UsersService } from './users.service'
+ import { ConfigService } from '@nestjs/config'
+ import { MailService } from '../mail/mail.service'
+ import { PrismaService } from '../prisma/prisma.service'
+-import { TokenTypes } from '@prisma/client'
++import { TokenTypes, User } from '@prisma/client'
+ import { USERS_ERRORS } from './constants/users-errors'
+ import {
+ 	BadRequestException,
+@@ -29,9 +29,9 @@ const mockToken: {
+ 	id: '123123132',
+ 	email: mockUser.email,
+ 	type: TokenTypes.RESET_PASSWORD,
+-	createdAt: new Date('2026-04-10T18:44:57.747Z'),
+-	updatedAt: new Date('2026-04-10T18:44:57.747Z'),
+-	expiresAt: new Date('2026-05-10T18:44:57.747Z')
++	createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24),
++	updatedAt: new Date(Date.now() - 1000 * 60 * 60 * 24),
++	expiresAt: new Date(Date.now() + 1000 * 60 * 60 * 24)
+ }
+ 
+ const dto = {
+@@ -319,7 +319,7 @@ describe('Users service', () => {
+ 	it('should not expiresin type reset password', async () => {
+ 		const invalidToken = {
+ 			...mockToken,
+-			expiresAt: new Date('2026-04-10T18:44:57.747Z')
++			expiresAt: new Date(Date.now() - 1000 * 60 * 60 * 24)
+ 		}
+ 
+ 		const spyFindTokenUnique = jest
+@@ -444,7 +444,7 @@ describe('Users service', () => {
+ 		jest.spyOn(prismaService.user, 'update').mockResolvedValue({
+ 			...mockUser,
+ 			...data
+-		} as any)
++		} as unknown as User)
+ 
+ 		const res = await service.updateUser(mockUser.id, data)
+ 
+diff --git a/src/utils/dto/error-response.dto.ts b/src/utils/dto/error-response.dto.ts
+index 1edacc8..89b98d6 100644
+--- a/src/utils/dto/error-response.dto.ts
++++ b/src/utils/dto/error-response.dto.ts
+@@ -1,7 +1,12 @@
+ import { ApiProperty } from '@nestjs/swagger'
+ 
+ export class ErrorResponseDto {
++	@ApiProperty()
+ 	message: string
++
++	@ApiProperty()
+ 	error: string
++
++	@ApiProperty()
+ 	statusCode: number
+ }

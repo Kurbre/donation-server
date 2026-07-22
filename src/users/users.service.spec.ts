@@ -3,7 +3,7 @@ import { UsersService } from './users.service'
 import { ConfigService } from '@nestjs/config'
 import { MailService } from '../mail/mail.service'
 import { PrismaService } from '../prisma/prisma.service'
-import { TokenTypes } from '@prisma/client'
+import { TokenTypes, User } from '@prisma/client'
 import { USERS_ERRORS } from './constants/users-errors'
 import {
 	BadRequestException,
@@ -29,9 +29,9 @@ const mockToken: {
 	id: '123123132',
 	email: mockUser.email,
 	type: TokenTypes.RESET_PASSWORD,
-	createdAt: new Date('2026-04-10T18:44:57.747Z'),
-	updatedAt: new Date('2026-04-10T18:44:57.747Z'),
-	expiresAt: new Date('2026-05-10T18:44:57.747Z')
+	createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24),
+	updatedAt: new Date(Date.now() - 1000 * 60 * 60 * 24),
+	expiresAt: new Date(Date.now() + 1000 * 60 * 60 * 24)
 }
 
 const dto = {
@@ -319,7 +319,7 @@ describe('Users service', () => {
 	it('should not expiresin type reset password', async () => {
 		const invalidToken = {
 			...mockToken,
-			expiresAt: new Date('2026-04-10T18:44:57.747Z')
+			expiresAt: new Date(Date.now() - 1000 * 60 * 60 * 24)
 		}
 
 		const spyFindTokenUnique = jest
@@ -444,7 +444,7 @@ describe('Users service', () => {
 		jest.spyOn(prismaService.user, 'update').mockResolvedValue({
 			...mockUser,
 			...data
-		} as any)
+		} as unknown as User)
 
 		const res = await service.updateUser(mockUser.id, data)
 
