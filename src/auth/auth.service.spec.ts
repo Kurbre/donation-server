@@ -14,7 +14,6 @@ jest.mock('argon2', () => ({
 	verify: jest.fn()
 }))
 import * as argon2 from 'argon2'
-import { verify } from 'crypto'
 import { Request } from 'express'
 
 const pendingUser = {
@@ -34,8 +33,6 @@ describe('Auth service', () => {
 	let usersService: UsersService
 	let prismaService: PrismaService
 	let jwtService: JwtService
-	let configService: ConfigService
-	let mailService: MailService
 	let mockTx: {
 		pendingUser: {
 			findUnique: jest.Mock
@@ -93,8 +90,6 @@ describe('Auth service', () => {
 		usersService = module.get<UsersService>(UsersService)
 		prismaService = module.get<PrismaService>(PrismaService)
 		jwtService = module.get<JwtService>(JwtService)
-		configService = module.get<ConfigService>(ConfigService)
-		mailService = module.get<MailService>(MailService)
 		mockTx = {
 			pendingUser: {
 				findUnique: jest.fn(),
