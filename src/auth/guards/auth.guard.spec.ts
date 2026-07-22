@@ -1,4 +1,4 @@
-import { UnauthorizedException } from '@nestjs/common'
+import { ExecutionContext, UnauthorizedException } from '@nestjs/common'
 import { JwtService } from '@nestjs/jwt'
 import { UsersService } from 'src/users/users.service'
 import { mockUser } from '../../utils/mocks/user.mock'
@@ -12,21 +12,21 @@ describe('Auth guard', () => {
 	beforeEach(() => {
 		jwtService = {
 			verifyAsync: jest.fn()
-		} as any
+		} as unknown as JwtService
 
 		usersService = {
 			findByIdNoValidation: jest.fn()
-		} as any
+		} as unknown as UsersService
 
 		guard = new AuthGuard(jwtService, usersService)
 	})
 
-	function createMockContext(req: any) {
+	function createMockContext(req: Record<string, unknown>) {
 		return {
 			switchToHttp: () => ({
 				getRequest: () => req
 			})
-		} as any
+		} as unknown as ExecutionContext
 	}
 
 	it('should throw 401 if no token', async () => {

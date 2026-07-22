@@ -31,7 +31,7 @@ const mockToken: {
 	type: TokenTypes.RESET_PASSWORD,
 	createdAt: new Date('2026-04-10T18:44:57.747Z'),
 	updatedAt: new Date('2026-04-10T18:44:57.747Z'),
-	expiresAt: new Date('2026-05-10T18:44:57.747Z')
+	expiresAt: new Date(Date.now() + 1000 * 60 * 60 * 24 * 30)
 }
 
 const dto = {
@@ -441,10 +441,10 @@ describe('Users service', () => {
 			name: 'new name',
 			surname: 'new surname'
 		}
-		jest.spyOn(prismaService.user, 'update').mockResolvedValue({
+		;(prismaService.user.update as jest.Mock).mockResolvedValue({
 			...mockUser,
 			...data
-		} as any)
+		})
 
 		const res = await service.updateUser(mockUser.id, data)
 
