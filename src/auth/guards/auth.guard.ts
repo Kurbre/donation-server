@@ -30,7 +30,7 @@ export class AuthGuard implements CanActivate {
 			req.user = user
 
 			return true
-		} catch (error) {
+		} catch {
 			throw new UnauthorizedException('Вы не авторизованы')
 		}
 	}
